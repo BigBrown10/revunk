@@ -56,7 +56,11 @@ export async function runAutopilotPipeline(keyword: string, brandProfile?: Brand
   try {
     // Step 3: Fetch Images & Composite Visuals (Force use of raw keyword to avoid "corn plant" imagery)
     const expectedSlidesCount = winningDraft.slides.length + 1; // +1 for CTA
-    const photos = await fetchPortraitPhotos(keyword, expectedSlidesCount);
+    const photos = await fetchPortraitPhotos(keyword, expectedSlidesCount, {
+      brandProfile: profile,
+      researchContext,
+      imageStyle: "symbolic",
+    });
     
     if (photos.length < expectedSlidesCount) {
       return { status: "failed", message: "Pexels failed to return enough images for the sequence." };

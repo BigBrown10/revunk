@@ -1,4 +1,5 @@
 import { PexelsPhoto, PexelsSearchResponse } from "./types";
+import { BrandProfile, normalizeBrandProfile } from "./brand-profile";
 import fs from "fs";
 import path from "path";
 import { resolveCacheFile } from "./runtime-cache";
@@ -7,6 +8,12 @@ const PEXELS_API_BASE = "https://api.pexels.com/v1";
 const PEXELS_USAGE_FILE = resolveCacheFile("pexels-usage.json");
 const PIXABAY_API_BASE = "https://pixabay.com/api";
 const UNSPLASH_API_BASE = "https://api.unsplash.com/search/photos";
+
+export interface ImageSearchContext {
+  brandProfile?: BrandProfile;
+  researchContext?: string;
+  imageStyle?: "symbolic" | "editorial" | "product";
+}
 
 /**
  * Maps user-facing keywords to Pexels search terms that return
@@ -39,7 +46,8 @@ const KEYWORD_ENRICHMENTS: Record<string, string[]> = {
  */
 export async function fetchPortraitPhotos(
   keyword: string,
-  count: number
+  count: number,
+  context: ImageSearchContext = {}
 ): Promise<PexelsPhoto[]> {
   const apiKey = process.env.PEXELS_API_KEY;
 
@@ -47,13 +55,15 @@ export async function fetchPortraitPhotos(
     return buildPlaceholderPhotos(keyword, count);
   }
 
-  // Find enrichment terms, or use the keyword directly with "dark portrait" appended
+  // Find enrichment terms, or use the keyword directly with context-aware visual search terms.
   const normalizedKeyword = keyword.toLowerCase().trim();
-  const enrichedTerms = KEYWORD_ENRICHMENTS[normalizedKeyword];
+  const normalizedBrand = normalizeBrandProfile(context.brandProfile);
+  const contextTerms = buildContextAwareSearchTerms(normalizedKeyword, normalizedBrand, context.researchContext);
+  const enrichedTerms = [...new Set([...(KEYWORD_ENRICHMENTS[normalizedKeyword] || []), ...contextTerms])];
 
   let allPhotos: PexelsPhoto[] = [];
 
-  if (enrichedTerms) {
+  if (enrichedTerms.length > 0) {
     // Search multiple enriched terms and combine for variety
     const searches = enrichedTerms.slice(0, 3);
     const perSearch = Math.ceil((count * 2) / searches.length); // fetch 2x so we can pick the best
@@ -70,7 +80,7 @@ export async function fetchPortraitPhotos(
 
   // If enrichment didn't give us enough, fall back to original keyword + "dark portrait"
   if (allPhotos.length < count) {
-    const fallbackTerm = `${keyword} dark portrait`;
+    const fallbackTerm = buildFallbackSearchTerm(keyword, normalizedBrand, context.researchContext);
     try {
       const photos = await searchAllProviders(apiKey, fallbackTerm, count * 2);
       allPhotos.push(...photos);
@@ -224,6 +234,59 @@ function selectDiversePhotos(unique: PexelsPhoto[], count: number): PexelsPhoto[
   }
 
   return selected.slice(0, count);
+}
+
+function buildContextAwareSearchTerms(keyword: string, brandProfile: BrandProfile, researchContext?: string): string[] {
+  const seeds = new Set<string>();
+  const text = [
+    keyword,
+    brandProfile.companyName,
+    brandProfile.about,
+    brandProfile.audience,
+    brandProfile.tone,
+    brandProfile.keywords,
+    brandProfile.primaryOffer,
+    researchContext || "",
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  const add = (...terms: string[]) => terms.forEach((term) => seeds.add(term));
+
+  if (/(health|clinic|medical|wellness|therapy|fitness|hospital|nutrition)/.test(text)) {
+    add("medical workspace", "wellness tools", "clinic interior", "hands holding clipboard", "clean desk")
+  }
+  if (/(construction|builder|contractor|renovation|trade|roof|electric|plumb)/.test(text)) {
+    add("construction tools", "blueprint desk", "hard hat workspace", "measuring tape", "site materials")
+  }
+  if (/(cater|restaurant|food|kitchen|bakery|menu|chef|meal)/.test(text)) {
+    add("food prep hands", "plating dishes", "kitchen pass", "ingredients flat lay", "restaurant workspace")
+  }
+  if (/(art|design|creative|studio|brand|media|content|pfp|creator)/.test(text)) {
+    add("creative studio", "art tools", "design desk", "canvas texture", "camera gear flat lay")
+  }
+  if (/(tech|software|saas|app|startup|ai|automation|product)/.test(text)) {
+    add("product dashboard", "laptop workspace", "app mockup", "team desk", "code screen")
+  }
+  if (/(luxury|premium|fashion|beauty|skincare|jewelry)/.test(text)) {
+    add("premium product flat lay", "luxury materials", "studio lighting", "packaging mockup", "elegant workspace")
+  }
+
+  if (seeds.size === 0) {
+    add("symbolic workspace", "editorial object shot", "hands at work", "product flat lay", "textured background")
+  }
+
+  if (context.imageStyle === "symbolic") {
+    add("symbolic object shot", "hands at work", "product flat lay")
+  }
+
+  return Array.from(seeds).slice(0, 8);
+}
+
+function buildFallbackSearchTerm(keyword: string, brandProfile: BrandProfile, researchContext?: string): string {
+  const terms = buildContextAwareSearchTerms(keyword, brandProfile, researchContext);
+  return terms.length > 0 ? terms[0] : `${keyword} editorial object shot`;
 }
 
 function recordImageUsage(selected: PexelsPhoto[]) {

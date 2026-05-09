@@ -24,7 +24,10 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Image URL or keyword is required." }, { status: 400 });
       }
 
-      const [photo] = await fetchPortraitPhotos(searchKeyword, 1);
+      const [photo] = await fetchPortraitPhotos(searchKeyword, 1, {
+        brandProfile,
+        imageStyle: role === "cta" ? "symbolic" : "editorial",
+      });
       resolvedImageUrl = photo?.src.portrait || photo?.src.large2x || photo?.src.large;
       resolvedPhotographer = photo?.photographer || resolvedPhotographer;
     }

@@ -95,7 +95,11 @@ export async function POST(request: NextRequest) {
     );
 
     // 2. Fetch a distinct image batch for this generation.
-    const photos = await fetchPortraitPhotos(keyword, countWithCta);
+    const photos = await fetchPortraitPhotos(keyword, countWithCta, {
+      brandProfile,
+      researchContext,
+      imageStyle: "symbolic",
+    });
     if (photos.length < countWithCta) {
       throw new Error("Not enough distinct images were found for this batch.");
     }
