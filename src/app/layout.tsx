@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./midnight-styles.css";
 
 export const metadata: Metadata = {
-  title: "JINTA Content Engine",
+  title: "Revunk | Brand Content Engine",
+  
   description:
-    "Generate TikTok-ready slide images automatically. Type a keyword, get a batch of downloadable slides in under 2 minutes.",
+    "Generate TikTok-ready slide images automatically. Enter your brand profile, type a keyword, and get a batch of downloadable slides in minutes.",
   robots: "noindex, nofollow", // Internal tool
 };
 

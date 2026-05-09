@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 import { generateStoryCaption } from "@/lib/gemini";
+import { normalizeBrandProfile } from "@/lib/brand-profile";
+import { buildKnowledgeBasePromptContext, normalizeKnowledgeBaseDraft } from "@/lib/knowledge-base";
 
 interface CaptionSlide {
   role?: string;
@@ -15,6 +17,7 @@ export async function POST(request: NextRequest) {
     const keyword: string = body.keyword?.trim();
     const angle: string | undefined = body.angle?.trim();
     const slides: CaptionSlide[] = Array.isArray(body.slides) ? body.slides : [];
+    const brandProfile = normalizeBrandProfile(body.brandProfile);
 
     if (!keyword) {
       return NextResponse.json({ error: "Keyword is required." }, { status: 400 });
@@ -24,7 +27,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "At least one slide is required." }, { status: 400 });
     }
 
-    const caption = await generateStoryCaption({ keyword, angle, slides });
+    const knowledgeBase = normalizeKnowledgeBaseDraft(body.knowledgeBase);
+    const knowledgeBaseContext = typeof body.knowledgeBaseContext === "string" && body.knowledgeBaseContext.trim()
+      ? body.knowledgeBaseContext.trim()
+      : buildKnowledgeBasePromptContext(knowledgeBase);
+    const caption = await generateStoryCaption({ keyword, angle, slides }, brandProfile, knowledgeBaseContext);
 
     return NextResponse.json({ caption });
   } catch (err: unknown) {

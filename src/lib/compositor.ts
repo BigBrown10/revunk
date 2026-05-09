@@ -2,7 +2,14 @@ import fs from "fs";
 import path from "path";
 import * as opentype from "opentype.js";
 import sharp from "sharp";
-import { SLIDE_WIDTH, SLIDE_HEIGHT, CTA_SLIDE_SUBTEXT } from "./types";
+import { SLIDE_WIDTH, SLIDE_HEIGHT } from "./types";
+import {
+  BrandProfile,
+  buildBrandCta,
+  getBrandDisplayName,
+  getBrandSlug,
+  normalizeBrandProfile,
+} from "./brand-profile";
 
 const DISPLAY_FONT_WOFF_PATH = path.join(
   process.cwd(),
@@ -20,25 +27,25 @@ const DISPLAY_FONT = opentype.parse(
 );
 
 /**
- * JINTA Slide Compositor
+ * Brand Slide Compositor
  *
  * Composites a Pexels photo into a TikTok-ready 1080×1920 slide with:
  * 1. Full-bleed background image (cover-cropped)
  * 2. Dark gradient overlay (bottom 60%)
- * 3. "JINTA" wordmark (top-left)
+ * 3. Brand wordmark (top-left)
  * 4. Hook text (bold, white, centered, bottom third)
- * 5. CTA line ("Download JINTA. Link in bio.")
+ * 5. CTA line derived from the brand profile
  */
 export async function compositeSlide(
   imageUrl: string,
-  hookText: string
+  hookText: string,
+  brandProfile?: BrandProfile
 ): Promise<Buffer> {
+  const profile = normalizeBrandProfile(brandProfile);
+  const logoText = resolveWordmark(profile);
+
   // 1. Fetch the image from Pexels
-  const imageResponse = await fetch(imageUrl);
-  if (!imageResponse.ok) {
-    throw new Error(`Failed to fetch image: ${imageResponse.status}`);
-  }
-  const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+  const imageBuffer = await loadImageBuffer(imageUrl, profile);
 
   // 2. Resize/crop to exact slide dimensions
   const baseImage = sharp(imageBuffer).resize(SLIDE_WIDTH, SLIDE_HEIGHT, {
@@ -49,8 +56,8 @@ export async function compositeSlide(
   // 3. Create gradient overlay SVG (bottom 60%)
   const gradientOverlay = createGradientOverlay();
 
-  // 4. Create JINTA wordmark SVG
-  const logoOverlay = createLogoOverlay();
+  // 4. Create brand wordmark SVG
+  const logoOverlay = createLogoOverlay(logoText);
 
   // 5. Create hook text SVG
   const hookOverlay = createHookTextOverlay(hookText);
@@ -73,20 +80,23 @@ export async function compositeSlide(
 /**
  * Composites the FINAL CTA slide — different layout:
  * - Heavier dark overlay (entire image)
- * - Large JINTA logo centered
+ * - Large brand wordmark centered
  * - CTA heading text
- * - Subtext ("Link in bio →")
+ * - Subtext derived from the brand profile
  */
 export async function compositeCtaSlide(
   imageUrl: string,
   ctaHeading: string,
-  ctaSubtext: string
+  ctaSubtext: string,
+  brandProfile?: BrandProfile
 ): Promise<Buffer> {
-  const imageResponse = await fetch(imageUrl);
-  if (!imageResponse.ok) {
-    throw new Error(`Failed to fetch image: ${imageResponse.status}`);
-  }
-  const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+  const profile = normalizeBrandProfile(brandProfile);
+  const logoText = resolveWordmark(profile);
+  const resolvedCta = buildBrandCta(profile);
+  const headingText = ctaHeading || resolvedCta.heading;
+  const subtextText = ctaSubtext || resolvedCta.subtext;
+
+  const imageBuffer = await loadImageBuffer(imageUrl, profile);
 
   const baseImage = sharp(imageBuffer).resize(SLIDE_WIDTH, SLIDE_HEIGHT, {
     fit: "cover",
@@ -94,9 +104,9 @@ export async function compositeCtaSlide(
   });
 
   const darkOverlay = createFullDarkOverlay();
-  const bigLogo = createBigLogoOverlay();
-  const ctaHeadingOverlay = createCtaHeadingOverlay(ctaHeading);
-  const ctaSubOverlay = createCtaSubtextOverlay(ctaSubtext);
+  const bigLogo = createBigLogoOverlay(logoText);
+  const ctaHeadingOverlay = createCtaHeadingOverlay(headingText);
+  const ctaSubOverlay = createCtaSubtextOverlay(subtextText, profile.accentColor);
 
   const result = await baseImage
     .composite([
@@ -109,6 +119,50 @@ export async function compositeCtaSlide(
     .toBuffer();
 
   return result;
+}
+
+async function loadImageBuffer(imageUrl: string, profile: BrandProfile): Promise<Buffer> {
+  try {
+    if (imageUrl.startsWith("data:")) {
+      const commaIndex = imageUrl.indexOf(",");
+      const payload = commaIndex >= 0 ? imageUrl.slice(commaIndex + 1) : "";
+      return Buffer.from(payload, imageUrl.includes(";base64,") ? "base64" : "utf8");
+    }
+
+    const imageResponse = await fetch(imageUrl);
+    if (!imageResponse.ok) {
+      throw new Error(`Failed to fetch image: ${imageResponse.status}`);
+    }
+    return Buffer.from(await imageResponse.arrayBuffer());
+  } catch {
+    return createFallbackImage(profile);
+  }
+}
+
+function createFallbackImage(profile: BrandProfile): Buffer {
+  const brand = getBrandDisplayName(profile);
+  const svg = `
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0b0b12" />
+          <stop offset="100%" stop-color="#171724" />
+        </linearGradient>
+      </defs>
+      <rect width="1080" height="1920" fill="url(#bg)" />
+      <text x="80" y="1800" fill="#ffffff" font-family="Arial, sans-serif" font-size="74" font-weight="700">${escapeXml(brand)}</text>
+    </svg>
+  `;
+  return Buffer.from(svg);
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 
 // ─── SVG Layer Generators ───
@@ -184,7 +238,7 @@ function createFullDarkOverlay(): Buffer {
   return Buffer.from(svg);
 }
 
-function createLogoOverlay(): Buffer {
+function createLogoOverlay(text: string): Buffer {
   const svg = `
     <svg width="240" height="70" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -192,19 +246,19 @@ function createLogoOverlay(): Buffer {
           <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000000" flood-opacity="0.7" />
         </filter>
       </defs>
-      ${createTextPath("JINTA", { x: 0, y: 50, fontSize: 44, fill: "white" })}
+      ${createTextPath(text, { x: 0, y: 50, fontSize: 44, fill: "white" })}
     </svg>
   `;
   return Buffer.from(svg);
 }
 
 /**
- * Big centered JINTA logo for CTA slide.
+ * Big centered brand wordmark for CTA slide.
  */
-function createBigLogoOverlay(): Buffer {
+function createBigLogoOverlay(text: string): Buffer {
   const svg = `
     <svg width="500" height="120" xmlns="http://www.w3.org/2000/svg">
-      ${createCenteredTextPath("JINTA", 500, 90, 100, "white")}
+      ${createCenteredTextPath(text, 500, 90, 100, "white")}
     </svg>
   `;
   return Buffer.from(svg);
@@ -269,10 +323,10 @@ function createCtaHeadingOverlay(text: string): Buffer {
 /**
  * Subtext for CTA slide ("Link in bio →").
  */
-function createCtaSubtextOverlay(text: string): Buffer {
+function createCtaSubtextOverlay(text: string, fill: string = "#0A84FF"): Buffer {
   const svg = `
     <svg width="${SLIDE_WIDTH}" height="80" viewBox="0 0 ${SLIDE_WIDTH} 80" xmlns="http://www.w3.org/2000/svg">
-      ${createCenteredTextPath(text, SLIDE_WIDTH, 50, 32, "#D4AF37")}
+      ${createCenteredTextPath(text, SLIDE_WIDTH, 50, 32, fill)}
     </svg>
   `;
   return Buffer.from(svg);
@@ -285,6 +339,15 @@ function createCtaOverlay(text: string): Buffer {
     </svg>
   `;
   return Buffer.from(svg);
+}
+
+function resolveWordmark(profile: BrandProfile): string {
+  const displayName = getBrandDisplayName(profile).trim();
+  if (displayName.length <= 18) {
+    return displayName.toUpperCase();
+  }
+
+  return getBrandSlug(profile).toUpperCase();
 }
 
 // ─── Utilities ───
@@ -310,15 +373,6 @@ function wrapText(text: string, maxChars: number): string[] {
   }
 
   return allLines;
-}
-
-function escapeXml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
 }
 
 // CLEAN REVERTED DEPLOYMENT

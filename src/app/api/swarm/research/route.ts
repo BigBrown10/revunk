@@ -12,7 +12,7 @@ import {
 } from "@/lib/research-source";
 
 const REDDIT_HEADERS = {
-  "User-Agent": "JINTA-Librarian/1.0 (+https://jinta.xyz; contact: ops@jinta.xyz)",
+  "User-Agent": "Brand-Librarian/1.0 (+https://example.com; contact: ops@example.com)",
   "Accept": "application/json",
 };
 
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
           continue;
         }
         
-        const prompt = `Persona: Elite Shadow Librarian for JINTA.
+        const prompt = `Persona: Elite Shadow Librarian for a premium brand.
         Source: Reddit (${sub})
         Text: "${title} \n ${safeText.slice(0, 500)}"
         
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
           if (!isPornRecoveryRelevant(video.title, description)) {
             continue;
           }
-          const ytPrompt = `Persona: Elite Shadow Librarian for JINTA.
+          const ytPrompt = `Persona: Elite Shadow Librarian for a premium brand.
           Source: YouTube (${video.title})
           Text: "${description.slice(0, 400)}"
 
@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
           continue;
         }
 
-        const articlePrompt = `Persona: Elite Shadow Librarian for JINTA.
+        const articlePrompt = `Persona: Elite Shadow Librarian for a premium brand.
         Source: Article (${sourceUrl})
         Text: "${articleText}"
 

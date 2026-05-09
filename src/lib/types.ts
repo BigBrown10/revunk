@@ -1,11 +1,11 @@
-// ─── JINTA Content Engine Constants ───
+// ─── Content Engine Constants ───
 export const SLIDE_WIDTH = 1080;
 export const SLIDE_HEIGHT = 1920;
 
-export const CTA_SLIDE_TEXT = "Build your kingdom in silence.\n\nSecure your access to jinta.xyz today.";
-export const CTA_SLIDE_SUBTEXT = "jinta.xyz →";
+export const CTA_SLIDE_TEXT = "Build the next campaign.\n\nAdd your brand profile to generate on-brand content.";
+export const CTA_SLIDE_SUBTEXT = "Your website →";
 
-// ─── JINTA Content Engine Types ───
+// ─── Content Engine Types ───
 
 import { FreesoundTrack } from "./freesound";
 

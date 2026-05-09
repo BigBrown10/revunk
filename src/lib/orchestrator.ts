@@ -4,10 +4,11 @@ import os from "os";
 import { selectDraftWithTaste, JudgeResult, generateStoryCaption } from "./gemini";
 import { fetchPortraitPhotos } from "./pexels";
 import { compositeSlide, compositeCtaSlide } from "./compositor";
-import { GeneratedSlide, CTA_SLIDE_TEXT, CTA_SLIDE_SUBTEXT } from "./types";
+import { GeneratedSlide } from "./types";
 import { fetchMusicTracks, FreesoundTrack } from "./freesound";
 import { createBatchZip } from "./archive";
 import { sendApprovalRequest } from "./telegram";
+import { BrandProfile, buildBrandCta, getBrandSlug, normalizeBrandProfile } from "./brand-profile";
 
 export interface OrchestratorResult {
   status: "posted" | "saved_for_review" | "failed";
@@ -23,14 +24,16 @@ export interface OrchestratorResult {
  * Runs the full agentic pipeline: 
  * 1. Brainstorm -> 2. Judge -> 3. Generate Visuals -> 4. Publish / Save
  */
-export async function runAutopilotPipeline(keyword: string, researchContext: string = ""): Promise<OrchestratorResult> {
+export async function runAutopilotPipeline(keyword: string, brandProfile?: BrandProfile, researchContext: string = ""): Promise<OrchestratorResult> {
   console.log(`[Orchestrator] Starting Autopilot Pipeline for: "${keyword}"`);
+  const profile = normalizeBrandProfile(brandProfile);
+  const brandCta = buildBrandCta(profile);
 
   // Step 1 & 2: Taste-gated story pipeline
   let winningDraft;
   let evaluation: JudgeResult;
   try {
-    const selection = await selectDraftWithTaste(keyword, 6, researchContext, process.env.VERCEL ? 1 : 3);
+    const selection = await selectDraftWithTaste(keyword, 6, researchContext, process.env.VERCEL ? 1 : 3, profile);
     winningDraft = selection.draft;
     evaluation = selection.evaluation;
   } catch (err) {
@@ -67,7 +70,7 @@ export async function runAutopilotPipeline(keyword: string, researchContext: str
       const storySlide = winningDraft.slides[i];
       const imageUrl = photo.src.portrait || photo.src.large2x || photo.src.large;
       
-      const pngBuffer = await compositeSlide(imageUrl, storySlide.text);
+      const pngBuffer = await compositeSlide(imageUrl, storySlide.text, profile);
       generatedSlides.push({
         id: `slide-${i + 1}-${Date.now()}`,
         hookText: storySlide.text,
@@ -80,7 +83,7 @@ export async function runAutopilotPipeline(keyword: string, researchContext: str
     // Generate CTA Slide
     const ctaPhoto = photos[winningDraft.slides.length];
     const ctaImageUrl = ctaPhoto.src.portrait || ctaPhoto.src.large2x || ctaPhoto.src.large;
-    const ctaBuffer = await compositeCtaSlide(ctaImageUrl, CTA_SLIDE_TEXT, CTA_SLIDE_SUBTEXT);
+    const ctaBuffer = await compositeCtaSlide(ctaImageUrl, brandCta.heading, brandCta.subtext, profile);
     
     generatedSlides.push({
       id: `slide-cta-${Date.now()}`,
@@ -97,12 +100,12 @@ export async function runAutopilotPipeline(keyword: string, researchContext: str
         role: slide.role,
         text: slide.hookText,
       })),
-    });
+    }, profile, researchContext);
 
     // Step 4: Save to Vault, Zip, and Push to Telegram
     let vaultPath: string | null = null;
     try {
-      vaultPath = await saveToApprovedVault(keyword, winningDraft.angle, generatedSlides, evaluation, captionText);
+      vaultPath = await saveToApprovedVault(keyword, winningDraft.angle, generatedSlides, evaluation, captionText, profile);
     } catch (err) {
       console.error(`[Orchestrator] Failed to persist vault batch:`, err);
     }
@@ -139,7 +142,8 @@ export async function runAutopilotPipeline(keyword: string, researchContext: str
           zipPath,
           winningDraft.angle,
           evaluation.score,
-          evaluation.critique
+          evaluation.critique,
+          profile
         );
       } catch (err) {
         console.error(`[Orchestrator] Failed to send Telegram approval:`, err);
@@ -176,15 +180,17 @@ function saveToApprovedVault(
   angle: string,
   slides: GeneratedSlide[],
   evaluation: JudgeResult,
-  captionText?: string
+  captionText?: string,
+  brandProfile?: BrandProfile
 ): string {
+  const profile = normalizeBrandProfile(brandProfile);
   const vaultDir = getApprovedVaultRoot();
   if (!fs.existsSync(vaultDir)) {
     fs.mkdirSync(vaultDir, { recursive: true });
   }
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const folderName = `${keyword.replace(/\s+/g, "-")}_${scoreStr(evaluation.score)}_${timestamp}`;
+  const folderName = `${getBrandSlug(profile)}_${keyword.replace(/\s+/g, "-")}_${scoreStr(evaluation.score)}_${timestamp}`;
   const savePath = path.join(vaultDir, folderName);
   
   fs.mkdirSync(savePath, { recursive: true });
@@ -198,6 +204,7 @@ function saveToApprovedVault(
   // Write metadata
   const metadata = {
     keyword,
+    brandProfile: profile,
     angle,
     score: evaluation.score,
     critique: evaluation.critique,
@@ -216,13 +223,13 @@ function saveToApprovedVault(
 }
 
 function getApprovedVaultRoot(): string {
-  const customVaultRoot = process.env.JINTA_VAULT_ROOT;
+  const customVaultRoot = process.env.BRAND_VAULT_ROOT || process.env.APP_VAULT_ROOT;
   if (customVaultRoot) {
     return customVaultRoot;
   }
 
   if (process.env.VERCEL) {
-    return path.join(os.tmpdir(), "jinta-approved-vault");
+    return path.join(os.tmpdir(), "brand-approved-vault");
   }
 
   return path.join(process.cwd(), "_approved_vault");

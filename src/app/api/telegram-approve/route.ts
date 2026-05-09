@@ -4,6 +4,7 @@ import { uploadToTikTok } from "@/lib/tiktok-uploader";
 import { generateStoryCaption } from "@/lib/gemini";
 import path from "path";
 import fs from "fs";
+import { buildBrandHashtag, normalizeBrandProfile } from "@/lib/brand-profile";
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
     const absoluteSlidePaths = files.map(file => path.join(vaultPath, file));
 
     const metadataPath = path.join(vaultPath, "metadata.json");
-    let caption = `today's story in one line: change starts with one honest decision\n\n#${(keyword || "mindset").replace(/\s+/g, "").toLowerCase()} #discipline #growth #storytime #jinta`;
+    let caption = `today's story in one line: change starts with one honest decision\n\n#${(keyword || "brand").replace(/\s+/g, "").toLowerCase()} #discipline #growth #storytime #brandstory`;
 
     if (fs.existsSync(metadataPath)) {
       try {
@@ -31,7 +32,9 @@ export async function POST(request: NextRequest) {
           angle?: string;
           caption?: string;
           slides?: Array<{ role?: string; text?: string }>;
+          brandProfile?: Record<string, unknown>;
         };
+        const brandProfile = normalizeBrandProfile(metadata.brandProfile);
         const slidePayload = (metadata.slides || [])
           .filter((s) => typeof s.text === "string" && s.text.trim().length > 0)
           .map((s) => ({ role: s.role, text: s.text as string }));
@@ -43,7 +46,7 @@ export async function POST(request: NextRequest) {
             keyword: metadata.keyword || keyword || "mindset",
             angle: metadata.angle,
             slides: slidePayload,
-          });
+          }, brandProfile);
         }
       } catch (captionErr) {
         console.warn("[Telegram-Approve] Caption generation failed, using fallback.", captionErr);

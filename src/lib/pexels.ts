@@ -44,9 +44,7 @@ export async function fetchPortraitPhotos(
   const apiKey = process.env.PEXELS_API_KEY;
 
   if (!apiKey) {
-    throw new Error(
-      "PEXELS_API_KEY is not set. Add it to your .env.local file."
-    );
+    return buildPlaceholderPhotos(keyword, count);
   }
 
   // Find enrichment terms, or use the keyword directly with "dark portrait" appended
@@ -88,9 +86,7 @@ export async function fetchPortraitPhotos(
   }
 
   if (allPhotos.length === 0) {
-    throw new Error(
-      `No photos found for keyword "${keyword}". Try a different keyword.`
-    );
+    return buildPlaceholderPhotos(keyword, count);
   }
 
   // Deduplicate by photo ID
@@ -104,6 +100,58 @@ export async function fetchPortraitPhotos(
   const selected = selectDiversePhotos(unique, count);
   recordImageUsage(selected);
   return selected;
+}
+
+function buildPlaceholderPhotos(keyword: string, count: number): PexelsPhoto[] {
+  return Array.from({ length: count }, (_, index) => {
+    const label = `${keyword || "Revunk"} ${index + 1}`;
+    const svg = `
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0b0b12" />
+            <stop offset="100%" stop-color="#171724" />
+          </linearGradient>
+        </defs>
+        <rect width="1080" height="1920" fill="url(#bg)" />
+        <circle cx="820" cy="460" r="260" fill="rgba(255,255,255,0.04)" />
+        <circle cx="250" cy="1380" r="340" fill="rgba(255,255,255,0.03)" />
+        <text x="90" y="1750" fill="#ffffff" font-family="Arial, sans-serif" font-size="72" font-weight="700">${escapeXml(label)}</text>
+      </svg>
+    `;
+    const dataUrl = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+    return {
+      id: 900000 + index,
+      width: 1080,
+      height: 1920,
+      url: dataUrl,
+      photographer: "Revunk",
+      photographer_url: "",
+      photographer_id: 0,
+      avg_color: "#111111",
+      src: {
+        original: dataUrl,
+        large2x: dataUrl,
+        large: dataUrl,
+        medium: dataUrl,
+        small: dataUrl,
+        portrait: dataUrl,
+        landscape: dataUrl,
+        tiny: dataUrl,
+      },
+      liked: false,
+      alt: label,
+    };
+  });
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 
 async function searchAllProviders(apiKey: string, query: string, perPage: number) {

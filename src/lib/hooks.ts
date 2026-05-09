@@ -1,4 +1,4 @@
-// ─── JINTA Story Sequences ───
+// ─── Story Sequences ───
 // Each batch tells a connected story: Hook → Problem → Pain → Shift → Resolution
 // The LAST slide is always the CTA (added by the API route, not here).
 
@@ -77,7 +77,7 @@ export const STORY_SEQUENCES: StorySequence[] = [
 
 /** The CTA text for the final slide in every batch. */
 export const CTA_SLIDE_TEXT =
-  "Ready to transform your life?\n\nSign up to our waitlist to get free access to JINTA when we launch.";
+  "Ready to transform your workflow?\n\nAdd your company profile to generate branded content.";
 
 export const CTA_SLIDE_SUBTEXT = "Link in bio →";
 

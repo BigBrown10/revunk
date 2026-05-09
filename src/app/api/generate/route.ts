@@ -5,6 +5,8 @@ import { GenerateError } from "@/lib/types";
 import { selectDraftWithTaste } from "@/lib/gemini";
 import { fetchMusicTracks } from "@/lib/freesound";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { normalizeBrandProfile } from "@/lib/brand-profile";
+import { buildKnowledgeBasePromptContext, normalizeKnowledgeBaseDraft } from "@/lib/knowledge-base";
 
 export const maxDuration = 60; // Allow up to 60s for batch processing
 
@@ -12,6 +14,11 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const keyword: string = body.keyword?.trim();
+    const brandProfile = normalizeBrandProfile(body.brandProfile);
+    const knowledgeBase = normalizeKnowledgeBaseDraft(body.knowledgeBase);
+    const knowledgeBaseContext = typeof body.knowledgeBaseContext === "string" && body.knowledgeBaseContext.trim()
+      ? body.knowledgeBaseContext.trim()
+      : buildKnowledgeBasePromptContext(knowledgeBase);
     const isVercel = Boolean(process.env.VERCEL);
     const count: number = Math.min(Math.max(body.count || 5, 2), 20);
 
@@ -61,9 +68,14 @@ export async function POST(request: NextRequest) {
       activeInsights = picked;
     }
     
-    const researchContext = activeInsights && activeInsights.length > 0
-      ? activeInsights.map(i => `[Source: ${i.source_type}] - ${i.key_insight}`).join("\n")
-      : "";
+    const researchChunks = [
+      knowledgeBaseContext,
+      activeInsights && activeInsights.length > 0
+        ? activeInsights.map(i => `[Source: ${i.source_type}] - ${i.key_insight}`).join("\n")
+        : "",
+    ].filter((chunk) => Boolean(chunk && chunk.trim()));
+
+    const researchContext = researchChunks.join("\n\n");
 
     // 1. Generate story hooks via Gemini 2.5 (High-IQ Narrative Engine)
     const storyTargetCount = count - 1;
@@ -71,7 +83,8 @@ export async function POST(request: NextRequest) {
       keyword,
       storyTargetCount,
       researchContext,
-      isVercel ? 1 : 3
+      isVercel ? 1 : 3,
+      brandProfile
     );
     const storySlides = winningDraft.slides; 
     const countWithCta = storySlides.length + 1; 
@@ -102,6 +115,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       plan: {
         keyword,
+        brandProfile,
         winningAngle: winningDraft.angle,
         storySlides, // Text hooks and roles
         photos: photos.map(p => ({

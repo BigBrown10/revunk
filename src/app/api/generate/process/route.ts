@@ -3,12 +3,13 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 import { fetchPortraitPhotos } from "@/lib/pexels";
 import { compositeSlide, compositeCtaSlide } from "@/lib/compositor";
-import { CTA_SLIDE_TEXT, CTA_SLIDE_SUBTEXT } from "@/lib/types";
+import { buildBrandCta, normalizeBrandProfile } from "@/lib/brand-profile";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { imageUrl, keyword, text, role, photographer } = body;
+    const brandProfile = normalizeBrandProfile(body.brandProfile);
 
     if (!text) {
       return NextResponse.json({ error: "Text is required." }, { status: 400 });
@@ -36,9 +37,10 @@ export async function POST(request: NextRequest) {
 
     let pngBuffer: Buffer;
     if (role === "cta") {
-      pngBuffer = await compositeCtaSlide(resolvedImageUrl, CTA_SLIDE_TEXT, CTA_SLIDE_SUBTEXT);
+      const brandCta = buildBrandCta(brandProfile);
+      pngBuffer = await compositeCtaSlide(resolvedImageUrl, brandCta.heading, brandCta.subtext, brandProfile);
     } else {
-      pngBuffer = await compositeSlide(resolvedImageUrl, text);
+      pngBuffer = await compositeSlide(resolvedImageUrl, text, brandProfile);
     }
 
     return NextResponse.json({

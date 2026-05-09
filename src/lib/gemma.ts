@@ -14,7 +14,7 @@ const OLLAMA_TIMEOUT_MS = 90_000;
  * System prompt for Gemma 4 to generate TikTok story hooks.
  * Forces structured JSON output so we can reliably parse it.
  */
-const SYSTEM_PROMPT = `You are a TikTok content copywriter for JINTA — a male self-improvement app focused on helping men quit porn addiction and build discipline.
+const SYSTEM_PROMPT = `You are a TikTok content copywriter for a premium brand content engine.
 
 Your job is to write a 4-slide story sequence for a TikTok carousel. Each slide must connect to the next, building a narrative arc:
 

@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Brand Content Engine
+
+Brand Content Engine is a white-label content generation workspace. A user can onboard a company profile, share the website and brand details, enter a keyword, and generate on-brand slide batches, captions, ZIP exports, and optional Telegram review packages.
+
+## What It Does
+
+- Collects a brand profile with company name, website, audience, tone, offer, keywords, CTA text, and accent color.
+- Uses that profile to steer the prompt engine, captions, filenames, and review messages.
+- Generates TikTok-ready vertical slides from the keyword plus the brand context.
+- Builds captions, downloadable ZIP files, and optional Telegram HITL approval packages.
+- Supports an autopilot flow that can save batches locally and pass them into the TikTok upload path after approval.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The first run will prompt you to fill in the brand setup modal. For now, the profile is stored in local browser storage. Authentication can be added later without changing the content engine.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Telegram Review
 
-## Learn More
+If you want the approval flow, run the Telegram listener in a separate terminal:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run tg
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment Variables
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Create a `.env.local` file with the services you want to use:
 
-## Deploy on Vercel
+```bash
+GEMINI_API_KEY=
+PEXELS_API_KEY=
+FREESOUND_API_KEY=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+BRAND_VAULT_ROOT=
+BRAND_STORAGE_BUCKET=
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are only needed if you want HITL review. `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` enable persistence for research and generation history.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Flow
+
+1. Enter the company profile.
+2. Type a keyword for the batch.
+3. Generate slides or run autopilot.
+4. Review the output, edit the caption, download the ZIP, or send it through Telegram approval.
+
+## Notes
+
+- The engine is intentionally generic now. It no longer depends on the old internal brand.
+- Auth is not wired yet. The current profile storage is local-only and can be replaced with user accounts later.
+- Some research and automation routes are still optional. They only matter if you connect the related APIs.

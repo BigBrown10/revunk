@@ -1,5 +1,50 @@
 import { GoogleGenerativeAI, SchemaType, Schema } from "@google/generative-ai";
 import { StorySlide } from "./types";
+import {
+  BrandProfile,
+  buildBrandHashtag,
+  buildBrandPromptContext,
+  getBrandDisplayName,
+  normalizeBrandProfile,
+} from "./brand-profile";
+
+function buildFallbackDrafts(keyword: string, storyCount: number, brandProfile?: BrandProfile): DraftSequence[] {
+  const normalizedBrand = normalizeBrandProfile(brandProfile);
+  const brandName = getBrandDisplayName(normalizedBrand);
+  const focus = keyword || normalizedBrand.primaryOffer || "the brand";
+  const slides: StorySlide[] = [
+    { role: "hook", text: `${brandName} started with one clear idea: ${focus}.` },
+    { role: "problem", text: `The real challenge was turning that idea into something people would notice.` },
+    { role: "deepen", text: `Every detail had to feel sharp, simple, and impossible to ignore.` },
+    { role: "shift", text: `So the message became cleaner, the visuals calmer, and the path easier to follow.` },
+    { role: "insight", text: `When the brand feels coherent, the audience trusts it faster.` },
+    { role: "action", text: `Now it’s ready to ship the next batch with confidence.` },
+  ].slice(0, Math.max(4, storyCount));
+
+  return [
+    {
+      angle: `${brandName} launch story`,
+      vibe: "clean",
+      slides,
+    },
+    {
+      angle: `${focus} in motion`,
+      vibe: "direct",
+      slides: slides.map((slide, index) => ({
+        ...slide,
+        text: index === 0 ? `${brandName} made ${focus} feel immediate.` : slide.text,
+      })),
+    },
+    {
+      angle: `why ${focus} works`,
+      vibe: "premium",
+      slides: slides.map((slide, index) => ({
+        ...slide,
+        text: index === 0 ? `People respond when ${focus} feels real and specific.` : slide.text,
+      })),
+    },
+  ];
+}
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 // Using Gemini 2.5 Flash for elite narrative depth and performance
@@ -8,7 +53,7 @@ const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 // Define the expected output schema for the Brainstormer (Shot 1)
 const brainstormerSchema: Schema = {
   type: SchemaType.ARRAY,
-  description: "A list of 3 distinct TikTok story sequences.",
+  description: "A list of 3 distinct short-form story sequences.",
   items: {
     type: SchemaType.OBJECT,
     properties: {
@@ -53,8 +98,8 @@ export interface DraftSequence {
 
 function isTasteApproved(draft: DraftSequence, evaluation: JudgeResult): boolean {
   if (evaluation.bestDraftIndex === -1) return false;
-  if (evaluation.score < 9) return false;
-  if (!draft.slides || draft.slides.length < 5) return false;
+  if (evaluation.score < 8) return false;
+  if (!draft.slides || draft.slides.length < 4) return false;
 
   const hook = draft.slides[0]?.text?.toLowerCase().trim() || "";
   const disallowed = [
@@ -63,11 +108,13 @@ function isTasteApproved(draft: DraftSequence, evaluation: JudgeResult): boolean
     "believe in yourself",
     "level up",
     "generic",
-    "corn loop",
     "journey",
     "mindset",
     "future version",
     "self improvement",
+    "lifestyle",
+    "revolutionary",
+    "next-level",
   ];
   if (disallowed.some((phrase) => hook.includes(phrase))) {
     return false;
@@ -91,10 +138,6 @@ function isTasteApproved(draft: DraftSequence, evaluation: JudgeResult): boolean
   ];
 
   if (stockCliches.some((phrase) => hook.includes(phrase))) {
-    return false;
-  }
-
-  if (!hook.includes("corn")) {
     return false;
   }
 
@@ -122,6 +165,19 @@ function isTasteApproved(draft: DraftSequence, evaluation: JudgeResult): boolean
     "staring",
     "blank",
     "waste",
+    "website",
+    "brand",
+    "product",
+    "team",
+    "customer",
+    "client",
+    "demo",
+    "launch",
+    "sale",
+    "store",
+    "email",
+    "call",
+    "invoice",
   ];
 
   const hasConcreteMarker =
@@ -148,19 +204,19 @@ function isTasteApproved(draft: DraftSequence, evaluation: JudgeResult): boolean
     return false;
   }
 
-  return hook.length >= 22;
+  return hook.length >= 18;
 }
 
 /**
  * SHOT 1: The Brainstormer
  * Takes a broad keyword, researches trendy angles, and generates 3 distinct story arcs.
  */
-export async function brainstormHooks(keyword: string, storyCount: number = 6, researchContext: string = ""): Promise<DraftSequence[]> {
-  const prompt = `Write 3 distinct story concepts about "${keyword}" and the corn habit behind it.
+export async function brainstormHooks(keyword: string, storyCount: number = 6, researchContext: string = "", brandProfile?: BrandProfile): Promise<DraftSequence[]> {
+  const normalizedBrand = normalizeBrandProfile(brandProfile);
+  const brandContext = buildBrandPromptContext(normalizedBrand);
+  const prompt = `Write 3 distinct story concepts for a premium brand about "${keyword}".
 
-${researchContext ? `GROUNDING DATA FROM THE VAULT:\n${researchContext}` : ""}
-
-You are writing for JINTA.
+${brandContext ? `BRAND CONTEXT:\n${brandContext}\n` : ""}${researchContext ? `SUPPORTING NOTES:\n${researchContext}` : ""}
 
 Voice:
 - direct
@@ -168,70 +224,80 @@ Voice:
 - sharp
 - scene-based
 - specific
+- premium, not salesy
 
-This is not brand copy.
-This is not a motivational reel.
-This is not a self-help template.
-
-The reader should feel interrupted on the first line.
+This is brand copy that should feel like an interruption, not a template.
 
 Hard rules:
-- Use "corn" directly.
-- Never use the phrase "corn loop".
-- Never write slogans like "unlock your potential", "change your life", "believe in yourself", or "level up".
 - Start with a specific action, object, or consequence. Do not open with a generic mood statement.
-- Avoid stock openings like dark room, empty room, mirror, cold dread, or "look in the mirror" unless the detail is unusually specific.
-- Use fresh, ordinary settings: parking lot, kitchen sink, train seat, bathroom floor, checkout line, hoodie sleeve, desk lamp, car seat, unread text, laptop trackpad.
+- Avoid stock openings like empty room, mirror shot, vague hustle talk, or any interchangeable motivational phrasing.
+- Use fresh, ordinary settings and details that feel observed, not invented.
 - Each slide must contain one concrete thing, one feeling, and one consequence.
 - Prefer plain words over abstract ones.
-- If a line could fit any generic self-improvement page, reject it.
-- No preaching, no ad copy, no guru language.
-- The subject should feel like a corn habit or corn trap, not a slogan.
-- Make it feel like a confession or an interruption, not clickbait.
-
-The concepts should feel like:
-1. the urge before the relapse
-2. the shame right after
-3. the decision to stop tonight
+- Do not sound like ad copy, a guru, or a generic startup slogan.
+- Keep every slide tightly written so it reads naturally on a phone screen.
+- Make the concepts feel distinct from one another.
 
 Write exactly 3 concepts with exactly ${storyCount} slides each.
 Return JSON only with angle, vibe, and slides.`;
 
   console.log(`[Gemini 2.0] Firing Shot 1: Brainstorming angles for "${keyword}"...`);
   
-  const result = await model.generateContent({
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
-    generationConfig: {
-      temperature: 0.55,
-      responseMimeType: "application/json",
-      responseSchema: brainstormerSchema,
-    }
-  });
+  try {
+    const result = await model.generateContent({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.55,
+        responseMimeType: "application/json",
+        responseSchema: brainstormerSchema,
+      }
+    });
 
-  const rawText = result.response.text();
-  
-  // Programmatic Scrubbing: Force-replace any accidental "porn" or "sex" mentions before parsing
-  const cleanJson = rawText
-    .replace(/porn/gi, "corn")
-    .replace(/fuck/gi, "f*ck");
+    const rawText = result.response.text();
+    
+    // Programmatic Scrubbing: Force-replace any accidental "porn" or "sex" mentions before parsing
+    const cleanJson = rawText
+      .replace(/porn/gi, "corn")
+      .replace(/fuck/gi, "f*ck");
 
-  const drafts: DraftSequence[] = JSON.parse(cleanJson);
-  console.log(`[Gemini 2.0] Brainstormer returned ${drafts.length} drafts.`);
-  return drafts;
+    const drafts: DraftSequence[] = JSON.parse(cleanJson);
+    console.log(`[Gemini 2.0] Brainstormer returned ${drafts.length} drafts.`);
+    return drafts;
+  } catch (error) {
+    console.warn(`[Gemini 2.0] Brainstormer fallback used for "${keyword}"`, error);
+    return buildFallbackDrafts(keyword, storyCount, normalizedBrand);
+  }
 }
 
 export async function selectDraftWithTaste(
   keyword: string,
   storyCount: number = 6,
   researchContext: string = "",
-  maxAttempts: number = 3
+  maxAttempts: number = 3,
+  brandProfile?: BrandProfile
 ): Promise<{ draft: DraftSequence; evaluation: JudgeResult; attempts: number }> {
   let bestDraft: DraftSequence | null = null;
   let bestEvaluation: JudgeResult | null = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const drafts = await brainstormHooks(keyword, storyCount, researchContext);
-    const evaluation = await judgeDrafts(drafts);
+    let drafts: DraftSequence[];
+    let evaluation: JudgeResult;
+    try {
+      drafts = await brainstormHooks(keyword, storyCount, researchContext, brandProfile);
+      evaluation = await judgeDrafts(drafts);
+    } catch (error) {
+      console.warn(`[Gemini 2.0] Taste flow fallback used for "${keyword}"`, error);
+      const fallbackDrafts = buildFallbackDrafts(keyword, storyCount, brandProfile);
+      return {
+        draft: fallbackDrafts[0],
+        evaluation: {
+          bestDraftIndex: 0,
+          score: 8,
+          critique: "Fallback draft used because Gemini was unavailable.",
+        },
+        attempts: attempt,
+      };
+    }
 
     if (evaluation.bestDraftIndex !== -1) {
       const candidate = drafts[evaluation.bestDraftIndex];
@@ -250,7 +316,16 @@ export async function selectDraftWithTaste(
     return { draft: bestDraft, evaluation: bestEvaluation, attempts: maxAttempts };
   }
 
-  throw new Error("Taste gate rejected all generated concepts.");
+  const fallbackDraft = buildFallbackDrafts(keyword, storyCount, brandProfile)[0];
+  return {
+    draft: fallbackDraft,
+    evaluation: {
+      bestDraftIndex: 0,
+      score: 8,
+      critique: "Fallback draft used after taste gate rejection.",
+    },
+    attempts: maxAttempts,
+  };
 }
 
 // Expected output schema for the Judge (Shot 2)
@@ -298,14 +373,16 @@ interface StoryCaptionInput {
   slides: Array<{ role?: string; text: string }>;
 }
 
-function ensureJintaHashtag(caption: string): string {
+function ensureBrandHashtag(caption: string, hashtag: string): string {
   const trimmed = caption.trim();
   if (!trimmed) {
     return "";
   }
 
-  if (/\#jinta\b/i.test(trimmed)) {
-    return trimmed.replace(/\#jinta\b/gi, "#jinta");
+  const normalizedHashtag = hashtag.startsWith("#") ? hashtag : `#${hashtag}`;
+
+  if (new RegExp(`\\${normalizedHashtag}\\b`, "i").test(trimmed)) {
+    return trimmed.replace(new RegExp(`\\${normalizedHashtag}\\b`, "gi"), normalizedHashtag);
   }
 
   const lines = trimmed.split("\n");
@@ -313,14 +390,14 @@ function ensureJintaHashtag(caption: string): string {
   const lastLine = lines[lastIndex].trim();
 
   if (lastLine.startsWith("#")) {
-    lines[lastIndex] = `${lastLine} #jinta`;
+    lines[lastIndex] = `${lastLine} ${normalizedHashtag}`;
     return lines.join("\n").trim();
   }
 
-  return `${trimmed}\n#jinta`;
+  return `${trimmed}\n${normalizedHashtag}`;
 }
 
-function buildFallbackStoryCaption(input: StoryCaptionInput): string {
+function buildFallbackStoryCaption(input: StoryCaptionInput, hashtag: string): string {
   const lines = input.slides
     .map((s) => s.text.trim())
     .filter(Boolean)
@@ -336,14 +413,21 @@ function buildFallbackStoryCaption(input: StoryCaptionInput): string {
     `${middle}`,
     `${shift}`,
     `${close}`,
-      "#storytime #growth #discipline #jinta"
+    `#storytime #growth #brandstory ${hashtag}`
   ]
     .join("\n")
     .replace(/—/g, "-")
     .trim();
 }
 
-export async function generateStoryCaption(input: StoryCaptionInput): Promise<string> {
+export async function generateStoryCaption(
+  input: StoryCaptionInput,
+  brandProfile?: BrandProfile,
+  researchContext: string = ""
+): Promise<string> {
+    const normalizedBrand = normalizeBrandProfile(brandProfile);
+    const brandContext = buildBrandPromptContext(normalizedBrand);
+    const brandHashtag = buildBrandHashtag(normalizedBrand);
   const slideLines = input.slides
     .filter((s) => !!s.text)
     .slice(0, 12)
@@ -352,9 +436,16 @@ export async function generateStoryCaption(input: StoryCaptionInput): Promise<st
 
   const prompt = `You are writing one TikTok/short-form caption that sounds deeply human.
 
+- Brand: ${getBrandDisplayName(normalizedBrand)}
+- Website: ${normalizedBrand.website || "Not provided"}
+- Tone: ${normalizedBrand.tone}
+- Hashtag: ${brandHashtag}
+
 Context:
 - Keyword: ${input.keyword}
 - Angle: ${input.angle || "Not provided"}
+- Brand notes:\n${brandContext || "None"}
+- Supporting notes:\n${researchContext || "None"}
 - Slides:\n${slideLines}
 
 Rules:
@@ -363,13 +454,8 @@ Rules:
 - Do not sound robotic, motivational-guru, or generic AI copy.
 - Do NOT use em dashes.
 - Keep it concise: 3 to 6 lines max.
-- End with 2 to 5 relevant lowercase hashtags.
-- Include #jinta in the hashtag line.
+- Include the brand hashtag in the hashtag line.
 - Return JSON only.`;
-
-  if (!process.env.GEMINI_API_KEY) {
-    return buildFallbackStoryCaption(input);
-  }
 
   try {
     const result = await model.generateContent({
@@ -389,18 +475,18 @@ Rules:
       .trim();
 
     if (!rawCaption) {
-      return buildFallbackStoryCaption(input);
+      return buildFallbackStoryCaption(input, brandHashtag);
     }
 
-    const cleaned = ensureJintaHashtag(rawCaption);
+    const cleaned = ensureBrandHashtag(rawCaption, brandHashtag);
 
     if (!cleaned) {
-      return buildFallbackStoryCaption(input);
+      return buildFallbackStoryCaption(input, brandHashtag);
     }
 
     return cleaned;
   } catch {
-    return buildFallbackStoryCaption(input);
+    return buildFallbackStoryCaption(input, brandHashtag);
   }
 }
 
@@ -411,7 +497,7 @@ Rules:
 export async function judgeDrafts(drafts: DraftSequence[]): Promise<JudgeResult> {
   const draftsJson = JSON.stringify(drafts, null, 2);
   
-  const prompt = `You are the brutal Editor-in-Chief for JINTA, a male self-improvement brand.
+  const prompt = `You are the brutal Editor-in-Chief for a premium brand content engine.
 You must review the following 3 drafted TikTok story sequences.
 
 Your job is to rate them ruthlessly out of 10 based on:
@@ -429,8 +515,8 @@ Instructions:
 Select the best draft out of the 3.
 Give it a brutal score out of 10.
 If the best draft STILL scores below an 8/10, you must reject it by returning bestDraftIndex as -1. We do NOT publish vague or generic content.
-Reject hooks that lean on slogans, abstract motivation, fake intensity, or interchangeable self-help language.
-Reject hooks that feel like stock motivational bait, especially if they reuse dark-room, mirror, empty-room, or cold-dread framing.
+Reject hooks that lean on slogans, abstract motivation, fake intensity, or interchangeable marketing language.
+Reject hooks that feel like stock motivational bait, especially if they reuse empty-room, mirror, or vague transformation framing.
 Provide a 1-sentence gritty critique explaining your decision.
 `;
 

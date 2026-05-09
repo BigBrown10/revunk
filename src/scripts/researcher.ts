@@ -1,7 +1,7 @@
 /**
  * THE MASTER LIBRARIAN (SWARM AGENT)
  * Fully autonomous research agent that orchestrates social listening across
- * Reddit and YouTube to ground the JINTA narrative in real-time human data.
+ * Reddit and YouTube to ground the brand narrative in real-time human data.
  */
 
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -19,7 +19,7 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
 const NETWORK_HEADERS = {
-  "User-Agent": "JINTA-Librarian/1.0 (+https://jinta.xyz; contact: ops@jinta.xyz)",
+  "User-Agent": "Brand-Librarian/1.0 (+https://example.com; contact: ops@example.com)",
   "Accept": "application/json",
 };
 
@@ -83,7 +83,7 @@ async function researchReddit() {
           continue;
         }
 
-        const prompt = `Persona: Master Librarian for JINTA.
+        const prompt = `Persona: Master Librarian for a premium brand.
         Source: Reddit (r/${sub})
         Context: "${title}\n${body.slice(0, 800)}"
         
@@ -124,7 +124,7 @@ async function researchYouTube() {
         if (!isPornRecoveryRelevant(v.title, description)) {
           continue;
         }
-        const prompt = `Persona: Master Librarian for JINTA.
+        const prompt = `Persona: Master Librarian for a premium brand.
         Source: YouTube Authority ("${v.title}")
         Video Metadata: "${description.slice(0, 500)}"
         
@@ -163,7 +163,7 @@ async function researchArticles() {
         continue;
       }
 
-      const prompt = `Persona: Master Librarian for JINTA.
+      const prompt = `Persona: Master Librarian for a premium brand.
       Source: Article (${sourceUrl})
       Excerpt: "${text}"
 

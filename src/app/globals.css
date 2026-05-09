@@ -1,38 +1,40 @@
-/* ─── JINTA Content Engine — Design System ─── */
+/* ─── Brand Content Engine — Design System ─── */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 
 :root {
-  /* Core palette */
-  --bg-primary: #0a0a0c;
-  --bg-secondary: #111116;
-  --bg-card: #16161d;
-  --bg-card-hover: #1c1c25;
-  --bg-input: #13131a;
+  /* Midnight Editorial Style Colors */
+  --bg-primary: #050505;
+  --bg-secondary: #111111;
+  --bg-tertiary: #16161d;
+  --bg-card: #1c1c25;
+  --bg-card-hover: #252530;
+  --bg-input: #0a0a0c;
 
-  /* Accent — luxury gold */
-  --accent: #D4AF37;
-  --accent-glow: rgba(212, 175, 55, 0.15);
-  --accent-dim: rgba(212, 175, 55, 0.6);
+  /* Accent — Coral Orange (Midnight Editorial) */
+  --accent: #FF6B50;
+  --accent-hover: #E55A40;
+  --accent-glow: rgba(255, 107, 80, 0.15);
+  --accent-dim: rgba(255, 107, 80, 0.6);
 
   /* Text */
-  --text-primary: #f5f5f7;
-  --text-secondary: #8e8e93;
-  --text-tertiary: #636366;
-  --text-muted: #48484a;
+  --text-primary: #ebebeb;
+  --text-secondary: #888888;
+  --text-tertiary: #666666;
+  --text-muted: #a1a1aa;
 
   /* Borders */
   --border: rgba(255, 255, 255, 0.06);
   --border-hover: rgba(255, 255, 255, 0.12);
-  --border-accent: rgba(212, 175, 55, 0.3);
+  --border-accent: rgba(255, 107, 80, 0.3);
 
   /* Effects */
-  --glass-bg: rgba(22, 22, 29, 0.7);
+  --glass-bg: rgba(17, 17, 17, 0.7);
   --glass-border: rgba(255, 255, 255, 0.08);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 0 40px rgba(212, 175, 55, 0.08);
+  --shadow-glow: 0 0 40px rgba(255, 107, 80, 0.08);
 
   /* Spacing */
   --radius-sm: 8px;
@@ -75,8 +77,8 @@ body::before {
   left: -50%;
   width: 200%;
   height: 200%;
-  background: radial-gradient(circle at 30% 20%, rgba(212, 175, 55, 0.03) 0%, transparent 50%),
-              radial-gradient(circle at 70% 80%, rgba(120, 80, 200, 0.02) 0%, transparent 50%);
+  background: radial-gradient(circle at 30% 20%, rgba(10, 132, 255, 0.03) 0%, transparent 50%),
+              radial-gradient(circle at 70% 80%, rgba(76, 130, 255, 0.02) 0%, transparent 50%);
   pointer-events: none;
   z-index: 0;
 }
@@ -240,7 +242,7 @@ body::before {
   justify-content: center;
   gap: 10px;
   padding: 14px 36px;
-  background: linear-gradient(135deg, var(--accent) 0%, #c9a030 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, #2563eb 100%);
   color: #0a0a0c;
   font-size: 15px;
   font-weight: 700;
@@ -251,12 +253,12 @@ body::before {
   cursor: pointer;
   white-space: nowrap;
   transition: all var(--duration-normal) var(--ease-out);
-  box-shadow: 0 2px 12px rgba(212, 175, 55, 0.25);
+  box-shadow: 0 2px 12px rgba(10, 132, 255, 0.25);
 }
 
 .btn-generate:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.35);
+  box-shadow: 0 4px 20px rgba(10, 132, 255, 0.35);
 }
 
 .btn-generate:active:not(:disabled) {
@@ -289,7 +291,7 @@ body::before {
 .btn-download:hover {
   background: var(--accent-glow);
   transform: translateY(-1px);
-  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.15);
+  box-shadow: 0 4px 20px rgba(10, 132, 255, 0.15);
 }
 
 .btn-download:active {
@@ -1050,18 +1052,23 @@ body::before {
   align-items: center;
   justify-content: center;
   padding: 24px;
+  overflow-y: auto;
+  overflow-x: hidden;
   animation: fadeIn 0.2s ease-out;
 }
 
 .modal-content {
   width: 100%;
   max-width: 480px;
+  max-height: calc(100dvh - 48px);
   background: var(--bg-card);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
   padding: 40px;
   box-shadow: var(--shadow-lg);
   position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
   animation: zoomIn 0.3s var(--ease-out);
 }
 

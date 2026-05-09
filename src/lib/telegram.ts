@@ -1,4 +1,5 @@
 import fs from "fs";
+import { BrandProfile, buildBrandCta, getBrandDisplayName, normalizeBrandProfile } from "./brand-profile";
 
 type TelegramZipSource = string | Buffer | Uint8Array;
 
@@ -18,10 +19,14 @@ export async function sendApprovalRequest(
   angle: string,
   score: number,
   critique: string,
+  brandProfile?: BrandProfile,
   options: SendApprovalOptions = {}
 ): Promise<void> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
+  const profile = normalizeBrandProfile(brandProfile);
+  const brandName = getBrandDisplayName(profile);
+  const brandCta = buildBrandCta(profile);
 
   if (!token || !chatId) {
     console.warn("[Telegram] Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID. HITL disabled.");
@@ -39,13 +44,15 @@ export async function sendApprovalRequest(
       .trim()
       .slice(0, 300);
     const caption = [
-      options.messageOverride || "JINTA Orchestrator: Ready for HITL review",
+      options.messageOverride || `${brandName}: Ready for review`,
       `Angle: ${angle}`,
       `Judge Score: ${score}/10`,
       `Critique: ${safeCritique}`,
       "",
-      "This ZIP contains generated carousel slides, caption.txt, and a matching background track.",
-      "Approve to trigger the TikTok autopost flow."
+      `This ZIP contains generated carousel slides, caption.txt, and a matching background track for ${brandName}.`,
+      `CTA: ${brandCta.heading}`,
+      `Website: ${brandCta.subtext}`,
+      "Approve to trigger the autopost flow."
     ].join("\n");
 
     const formData = new FormData();
@@ -69,7 +76,7 @@ export async function sendApprovalRequest(
       const inlineKeyboard = {
         inline_keyboard: [
           [
-            { text: "👍 Approve & Auto-Post (Stealth)", callback_data: `approve_${vaultFolderName}` },
+            { text: "👍 Approve & Auto-Post", callback_data: `approve_${vaultFolderName}` },
             { text: "👎 Reject", callback_data: `reject_${vaultFolderName}` }
           ]
         ]

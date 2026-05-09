@@ -8,6 +8,7 @@ import JSZip from "jszip";
 import { fetchMusicTracks } from "@/lib/freesound";
 import { sendApprovalRequest } from "@/lib/telegram";
 import { GeneratedSlide } from "@/lib/types";
+import { normalizeBrandProfile } from "@/lib/brand-profile";
 
 interface BatchMetadata {
   keyword?: string;
@@ -32,6 +33,7 @@ interface PreviewBatchPayload {
   musicName?: string;
   musicMood?: string;
   slides?: PreviewSlidePayload[];
+  brandProfile?: Record<string, unknown>;
 }
 
 function getApprovedVaultRoot() {
@@ -122,13 +124,15 @@ async function sendSavedFolderToTelegram(folder: string) {
   const metadata: BatchMetadata = fs.existsSync(metadataPath)
     ? JSON.parse(fs.readFileSync(metadataPath, "utf8"))
     : {};
+  const brandProfile = normalizeBrandProfile((metadata as BatchMetadata & { brandProfile?: Record<string, unknown> }).brandProfile);
 
   await sendApprovalRequest(
     folder,
     zipPath,
     metadata.angle || metadata.keyword || folder,
     typeof metadata.score === "number" ? metadata.score : 0,
-    metadata.critique || "Manual Telegram send from the dashboard."
+    metadata.critique || "Manual Telegram send from the dashboard.",
+    brandProfile
   );
 
   return NextResponse.json({
@@ -158,11 +162,12 @@ async function sendPreviewBatchToTelegram(payload: PreviewBatchPayload) {
   const caption = payload.caption?.trim() || "Preview batch generated from deployed autopilot.";
   const keyword = payload.keyword?.trim() || "preview";
   const angle = payload.angle?.trim() || keyword;
+  const brandProfile = normalizeBrandProfile(payload.brandProfile);
 
   zip.file("caption.txt", `${caption}\n`);
 
   const zipBuffer = Buffer.from(await zip.generateAsync({ type: "uint8array" }));
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "jinta-preview-"));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "brand-preview-"));
   const zipFileName = `${slugify(keyword || angle)}.zip`;
   const tempZipPath = path.join(tempDir, zipFileName);
   fs.writeFileSync(tempZipPath, zipBuffer);
@@ -173,10 +178,11 @@ async function sendPreviewBatchToTelegram(payload: PreviewBatchPayload) {
     angle,
     0,
     "Preview batch generated from deployed autopilot.",
+    brandProfile,
     {
       includeActions: false,
       zipFileName,
-      messageOverride: "JINTA Preview Batch: Ready for Telegram review",
+      messageOverride: "Preview Batch: Ready for Telegram review",
     }
   );
 

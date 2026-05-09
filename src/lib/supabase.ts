@@ -58,7 +58,7 @@ export async function getNextQueuedKeyword() {
  * --- RESEARCH HELPERS (Librarian Agent) ---
  */
 
-export async function saveResearch(type: "reddit" | "youtube" | "article", content: string, insight: string, url?: string) {
+export async function saveResearch(type: "reddit" | "youtube" | "article" | "website", content: string, insight: string, url?: string) {
   if (!isSupabaseConfigured || !supabase) return false;
   const { error } = await supabase.from("research_vault").insert({
     source_type: type,
@@ -115,7 +115,7 @@ export async function uploadZipToStorage(filePath: string, fileName: string) {
   const fileBuffer = fs.readFileSync(filePath);
 
   const { data, error } = await supabase.storage
-    .from("jinta-bundles")
+    .from(process.env.BRAND_STORAGE_BUCKET || "brand-bundles")
     .upload(`${fileName}`, fileBuffer, {
       contentType: "application/zip",
       upsert: true,
@@ -127,7 +127,7 @@ export async function uploadZipToStorage(filePath: string, fileName: string) {
   }
 
   const { data: urlData } = supabase.storage
-    .from("jinta-bundles")
+    .from(process.env.BRAND_STORAGE_BUCKET || "brand-bundles")
     .getPublicUrl(data.path);
 
   return urlData.publicUrl;

@@ -40,7 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# JINTA Local Data
+# Brand local data
 _approved_vault/
 scratch/
 tiktok_state.json

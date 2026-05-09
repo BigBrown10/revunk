@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runAutopilotPipeline } from "@/lib/orchestrator";
+import { normalizeBrandProfile } from "@/lib/brand-profile";
+import { buildKnowledgeBasePromptContext, normalizeKnowledgeBaseDraft } from "@/lib/knowledge-base";
 
 // Allow lengthy processing time (Vercel max is usually 60s without Edge/Pro, but this covers local)
 // Configured per-route so Vercel can apply a longer execution window for the pipeline.
@@ -9,6 +11,11 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const keyword = body.keyword?.trim();
+    const brandProfile = normalizeBrandProfile(body.brandProfile);
+    const knowledgeBase = normalizeKnowledgeBaseDraft(body.knowledgeBase);
+    const knowledgeBaseContext = typeof body.knowledgeBaseContext === "string" && body.knowledgeBaseContext.trim()
+      ? body.knowledgeBaseContext.trim()
+      : buildKnowledgeBasePromptContext(knowledgeBase);
 
     if (!keyword) {
       return NextResponse.json(
@@ -17,7 +24,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await runAutopilotPipeline(keyword);
+    const result = await runAutopilotPipeline(keyword, brandProfile, knowledgeBaseContext);
     
     // Status 200 even for pipeline failures so the UI can show the critique
     return NextResponse.json(result, { status: 200 });
