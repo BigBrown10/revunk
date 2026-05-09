@@ -254,31 +254,68 @@ function buildContextAwareSearchTerms(keyword: string, brandProfile: BrandProfil
 
   const add = (...terms: string[]) => terms.forEach((term) => seeds.add(term));
 
-  if (/(health|clinic|medical|wellness|therapy|fitness|hospital|nutrition)/.test(text)) {
-    add("medical workspace", "wellness tools", "clinic interior", "hands holding clipboard", "clean desk")
+  // Healthcare & Wellness Vertical
+  if (/(health|clinic|medical|wellness|therapy|fitness|hospital|nutrition|doctor|nurse|pharmacist)/.test(text)) {
+    add("medical workspace hands", "stethoscope clipboard", "wellness routine morning", "clean medical tools", 
+        "doctor consultation", "fitness trainer workspace", "nutrition meal prep", "healthcare professional");
   }
-  if (/(construction|builder|contractor|renovation|trade|roof|electric|plumb)/.test(text)) {
-    add("construction tools", "blueprint desk", "hard hat workspace", "measuring tape", "site materials")
+  
+  // Construction & Trades Vertical
+  if (/(construction|builder|contractor|renovation|trade|roof|electric|plumb|carpenter|hvac)/.test(text)) {
+    add("construction site blueprint", "tools workbench", "hard hat team", "measuring tape detail", 
+        "site materials organized", "contractor workspace", "job site progress", "trade tools close-up");
   }
-  if (/(cater|restaurant|food|kitchen|bakery|menu|chef|meal)/.test(text)) {
-    add("food prep hands", "plating dishes", "kitchen pass", "ingredients flat lay", "restaurant workspace")
+  
+  // Food & Hospitality Vertical
+  if (/(cater|restaurant|food|kitchen|bakery|menu|chef|meal|cafe|dining)/.test(text)) {
+    add("food prep hands technique", "plating dish presentation", "kitchen pass action", "ingredients arranged", 
+        "restaurant service", "chef working", "bakery fresh bread", "dining experience ambiance");
   }
-  if (/(art|design|creative|studio|brand|media|content|pfp|creator)/.test(text)) {
-    add("creative studio", "art tools", "design desk", "canvas texture", "camera gear flat lay")
+  
+  // Creative & Design Vertical
+  if (/(art|design|creative|studio|brand|media|content|pfp|creator|designer|photographer|illustrator)/.test(text)) {
+    add("creative workspace studio", "design tools close-up", "artist hands working", "portfolio display", 
+        "camera equipment", "color palette arrangement", "digital design setup", "creative process");
   }
-  if (/(tech|software|saas|app|startup|ai|automation|product)/.test(text)) {
-    add("product dashboard", "laptop workspace", "app mockup", "team desk", "code screen")
+  
+  // Tech & SaaS Vertical
+  if (/(tech|software|saas|app|startup|ai|automation|product|development|code|developer)/.test(text)) {
+    add("tech office workspace", "laptop screen coding", "team collaboration meeting", "product demo screen", 
+        "developer at desk", "startup office modern", "ai technology visualization", "digital transformation");
   }
-  if (/(luxury|premium|fashion|beauty|skincare|jewelry)/.test(text)) {
-    add("premium product flat lay", "luxury materials", "studio lighting", "packaging mockup", "elegant workspace")
+  
+  // Luxury & Fashion Vertical
+  if (/(luxury|premium|fashion|beauty|skincare|jewelry|cosmetic|apparel|haute)/.test(text)) {
+    add("luxury product display", "premium packaging detail", "fashion studio setup", "beauty cosmetics arrangement", 
+        "jewelry showcase lighting", "high-end showroom", "designer collection", "luxury lifestyle moment");
+  }
+  
+  // Real Estate & Property
+  if (/(real estate|property|home|house|apartment|building|remodel|interior)/.test(text)) {
+    add("modern home interior", "property showcase lighting", "home office design", "architectural detail", 
+        "building exterior", "interior designer workspace", "home renovation process", "real estate staging");
+  }
+  
+  // Finance & Business
+  if (/(finance|banking|accounting|business|consulting|corporate|investment|stock)/.test(text)) {
+    add("business office workspace", "financial charts display", "consulting team meeting", "corporate environment", 
+        "accounting desk organized", "business negotiation", "financial planning session", "professional meeting");
+  }
+  
+  // Education & Training
+  if (/(education|school|training|learning|course|university|student|teacher)/.test(text)) {
+    add("classroom education setup", "training workspace", "student studying focus", "teacher presentation", 
+        "learning materials", "course development", "educational technology", "mentoring session");
   }
 
+  // Default fallback for unmatched verticals
   if (seeds.size === 0) {
-    add("symbolic workspace", "editorial object shot", "hands at work", "product flat lay", "textured background")
+    add("symbolic workspace", "editorial object shot", "hands at work", "product flat lay", "textured background");
   }
 
-  if (context.imageStyle === "symbolic") {
-    add("symbolic object shot", "hands at work", "product flat lay")
+  // Override with style preference if specified
+  if (researchContext?.includes?.("symbolic") || seeds.size < 3) {
+    add("symbolic object shot", "hands at work", "product flat lay");
   }
 
   return Array.from(seeds).slice(0, 8);

@@ -944,6 +944,99 @@ export default function Dashboard() {
         </div>
       </section>
 
+      {/* Platform Cards Section */}
+      {state === "idle" && !slides.length && (
+        <section className={`${styles["platform-section"]} ${styles["animate-in"]}`}>
+          <div className={styles["platform-header"]}>
+            <p>Multi-Platform Export</p>
+            <h2>Content Formats</h2>
+            <span>Choose your output format and optimize for different platforms</span>
+          </div>
+
+          <div className={styles["platform-grid"]}>
+            {/* TikTok Card */}
+            <div className={styles["platform-card"]} onClick={() => alert("TikTok format (9:16 vertical video) - Coming in next update")}>
+              <div>
+                <div className={styles["platform-badge"]}>Format: 1080×1920</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span className={styles["platform-icon"]}>🎵</span>
+                  <div className={styles["platform-info"]}>
+                    <h3>TikTok Content</h3>
+                    <p>Vertical video format optimized for TikTok's audience</p>
+                  </div>
+                </div>
+              </div>
+              <div className={styles["platform-specs"]}>
+                <div className={styles["platform-spec-item"]}>Aspect ratio: 9:16 (vertical)</div>
+                <div className={styles["platform-spec-item"]}>Music-synchronized slides</div>
+                <div className={styles["platform-spec-item"]}>Auto-captioned for accessibility</div>
+              </div>
+              <div className={styles["platform-card-action"]}>Generate for TikTok</div>
+            </div>
+
+            {/* Instagram/Facebook Card */}
+            <div className={styles["platform-card"]} onClick={() => alert("Instagram/Facebook format optimized - Coming in next update")}>
+              <div>
+                <div className={styles["platform-badge"]}>Format: 1080×1350</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span className={styles["platform-icon"]}>📸</span>
+                  <div className={styles["platform-info"]}>
+                    <h3>Instagram/Facebook</h3>
+                    <p>Square and story formats for Instagram and Facebook</p>
+                  </div>
+                </div>
+              </div>
+              <div className={styles["platform-specs"]}>
+                <div className={styles["platform-spec-item"]}>Feed: 1080×1350 (square)</div>
+                <div className={styles["platform-spec-item"]}>Stories: 1080×1920 (full vertical)</div>
+                <div className={styles["platform-spec-item"]}>Optimized for engagement</div>
+              </div>
+              <div className={styles["platform-card-action"]}>Generate for Instagram</div>
+            </div>
+
+            {/* All Social Media Card */}
+            <div className={styles["platform-card"]} onClick={() => alert("Multi-platform format optimization - Coming in next update")}>
+              <div>
+                <div className={styles["platform-badge"]}>Format: Multi-Format</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span className={styles["platform-icon"]}>🌐</span>
+                  <div className={styles["platform-info"]}>
+                    <h3>All Social Channels</h3>
+                    <p>Generates variants for every major platform</p>
+                  </div>
+                </div>
+              </div>
+              <div className={styles["platform-specs"]}>
+                <div className={styles["platform-spec-item"]}>TikTok, Instagram, Facebook, LinkedIn</div>
+                <div className={styles["platform-spec-item"]}>Adaptive ratio and resolution</div>
+                <div className={styles["platform-spec-item"]}>Unified content strategy</div>
+              </div>
+              <div className={styles["platform-card-action"]}>Generate for All Platforms</div>
+            </div>
+
+            {/* Video Card - Coming Soon */}
+            <div className={`${styles["platform-card"]} ${styles["coming-soon"]}`}>
+              <div>
+                <div className={styles["platform-badge"]} style={{ opacity: 0.5 }}>Coming Soon</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span className={styles["platform-icon"]}>🎬</span>
+                  <div className={styles["platform-info"]}>
+                    <h3>Video Generation</h3>
+                    <p>Automatic video composition with music and transitions</p>
+                  </div>
+                </div>
+              </div>
+              <div className={styles["platform-specs"]}>
+                <div className={styles["platform-spec-item"]}>MP4/MOV output formats</div>
+                <div className={styles["platform-spec-item"]}>Automatic transitions and effects</div>
+                <div className={styles["platform-spec-item"]}>Music and voiceover sync</div>
+              </div>
+              <div className={styles["platform-card-action"]} style={{ opacity: 0.5 }}>Coming Soon</div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {(slides.length > 0 || state === "loading") && (
         <div className={styles["animate-in"]} style={{ marginTop: '32px' }}>
           {autoSettings.enabled && nextRunTime && (
