@@ -1,7 +1,11 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 async function listModels() {
-  const key = process.env.GEMINI_API_KEY || "AIzaSyCs_G6OF-jYdPRHTvYTVRXGuvtWNKxCM7Y";
+  const key = process.env.GEMINI_API_KEY || "";
+  if (!key) {
+    console.error("GEMINI_API_KEY is not set. Set the environment variable before running this script.");
+    return;
+  }
   const genAI = new GoogleGenerativeAI(key);
 
   try {
