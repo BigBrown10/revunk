@@ -11,6 +11,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const keyword = body.keyword?.trim();
+    const platform = body.platform || null;
     const brandProfile = normalizeBrandProfile(body.brandProfile);
     const knowledgeBase = normalizeKnowledgeBaseDraft(body.knowledgeBase);
     const knowledgeBaseContext = typeof body.knowledgeBaseContext === "string" && body.knowledgeBaseContext.trim()
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await runAutopilotPipeline(keyword, brandProfile, knowledgeBaseContext);
+    const result = await runAutopilotPipeline(keyword, brandProfile, knowledgeBaseContext, platform);
     
     // Status 200 even for pipeline failures so the UI can show the critique
     return NextResponse.json(result, { status: 200 });

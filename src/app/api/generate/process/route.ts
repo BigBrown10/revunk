@@ -8,7 +8,7 @@ import { buildBrandCta, normalizeBrandProfile } from "@/lib/brand-profile";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { imageUrl, keyword, text, role, photographer } = body;
+    const { imageUrl, keyword, text, role, photographer, platform } = body;
     const brandProfile = normalizeBrandProfile(body.brandProfile);
 
     if (!text) {
@@ -41,9 +41,9 @@ export async function POST(request: NextRequest) {
     let pngBuffer: Buffer;
     if (role === "cta") {
       const brandCta = buildBrandCta(brandProfile);
-      pngBuffer = await compositeCtaSlide(resolvedImageUrl, brandCta.heading, brandCta.subtext, brandProfile);
+      pngBuffer = await compositeCtaSlide(resolvedImageUrl, brandCta.heading, brandCta.subtext, brandProfile, platform);
     } else {
-      pngBuffer = await compositeSlide(resolvedImageUrl, text, brandProfile);
+      pngBuffer = await compositeSlide(resolvedImageUrl, text, brandProfile, platform);
     }
 
     return NextResponse.json({

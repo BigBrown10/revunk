@@ -14,6 +14,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const keyword: string = body.keyword?.trim();
+    const platform: string = body.platform || "tiktok";
     const brandProfile = normalizeBrandProfile(body.brandProfile);
     const knowledgeBase = normalizeKnowledgeBaseDraft(body.knowledgeBase);
     const knowledgeBaseContext = typeof body.knowledgeBaseContext === "string" && body.knowledgeBaseContext.trim()

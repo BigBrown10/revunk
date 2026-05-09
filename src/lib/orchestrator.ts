@@ -24,7 +24,7 @@ export interface OrchestratorResult {
  * Runs the full agentic pipeline: 
  * 1. Brainstorm -> 2. Judge -> 3. Generate Visuals -> 4. Publish / Save
  */
-export async function runAutopilotPipeline(keyword: string, brandProfile?: BrandProfile, researchContext: string = ""): Promise<OrchestratorResult> {
+export async function runAutopilotPipeline(keyword: string, brandProfile?: BrandProfile, researchContext: string = "", platform?: string | null): Promise<OrchestratorResult> {
   console.log(`[Orchestrator] Starting Autopilot Pipeline for: "${keyword}"`);
   const profile = normalizeBrandProfile(brandProfile);
   const brandCta = buildBrandCta(profile);
@@ -74,7 +74,7 @@ export async function runAutopilotPipeline(keyword: string, brandProfile?: Brand
       const storySlide = winningDraft.slides[i];
       const imageUrl = photo.src.portrait || photo.src.large2x || photo.src.large;
       
-      const pngBuffer = await compositeSlide(imageUrl, storySlide.text, profile);
+      const pngBuffer = await compositeSlide(imageUrl, storySlide.text, profile, platform);
       generatedSlides.push({
         id: `slide-${i + 1}-${Date.now()}`,
         hookText: storySlide.text,
@@ -87,7 +87,7 @@ export async function runAutopilotPipeline(keyword: string, brandProfile?: Brand
     // Generate CTA Slide
     const ctaPhoto = photos[winningDraft.slides.length];
     const ctaImageUrl = ctaPhoto.src.portrait || ctaPhoto.src.large2x || ctaPhoto.src.large;
-    const ctaBuffer = await compositeCtaSlide(ctaImageUrl, brandCta.heading, brandCta.subtext, profile);
+    const ctaBuffer = await compositeCtaSlide(ctaImageUrl, brandCta.heading, brandCta.subtext, profile, platform);
     
     generatedSlides.push({
       id: `slide-cta-${Date.now()}`,

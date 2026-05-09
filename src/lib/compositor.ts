@@ -11,6 +11,20 @@ import {
   normalizeBrandProfile,
 } from "./brand-profile";
 
+type PlatformFormat = "tiktok" | "instagram" | "multi" | null;
+
+function getPlatformDimensions(platform?: PlatformFormat | string): { width: number; height: number } {
+  if (platform === "instagram") {
+    return { width: 1080, height: 1350 };
+  }
+  if (platform === "multi") {
+    // For multi, use TikTok dimensions (will be resized later if needed)
+    return { width: 1080, height: 1920 };
+  }
+  // Default to TikTok (1080x1920)
+  return { width: 1080, height: 1920 };
+}
+
 const DISPLAY_FONT_WOFF_PATH = path.join(
   process.cwd(),
   "public",
@@ -39,16 +53,18 @@ const DISPLAY_FONT = opentype.parse(
 export async function compositeSlide(
   imageUrl: string,
   hookText: string,
-  brandProfile?: BrandProfile
+  brandProfile?: BrandProfile,
+  platform?: PlatformFormat | string
 ): Promise<Buffer> {
   const profile = normalizeBrandProfile(brandProfile);
   const logoText = resolveWordmark(profile);
+  const { width, height } = getPlatformDimensions(platform);
 
   // 1. Fetch the image from Pexels
   const imageBuffer = await loadImageBuffer(imageUrl, profile);
 
   // 2. Resize/crop to exact slide dimensions
-  const baseImage = sharp(imageBuffer).resize(SLIDE_WIDTH, SLIDE_HEIGHT, {
+  const baseImage = sharp(imageBuffer).resize(width, height, {
     fit: "cover",
     position: "centre",
   });
@@ -69,7 +85,7 @@ export async function compositeSlide(
     .composite([
       { input: gradientOverlay, top: 0, left: 0 },
       { input: logoOverlay, top: 60, left: 48 },
-      { input: hookOverlay, top: SLIDE_HEIGHT - (450 + (linesCount * 30)), left: 0 },
+      { input: hookOverlay, top: height - (450 + (linesCount * 30)), left: 0 },
     ])
     .png({ quality: 90 })
     .toBuffer();
@@ -88,17 +104,19 @@ export async function compositeCtaSlide(
   imageUrl: string,
   ctaHeading: string,
   ctaSubtext: string,
-  brandProfile?: BrandProfile
+  brandProfile?: BrandProfile,
+  platform?: PlatformFormat | string
 ): Promise<Buffer> {
   const profile = normalizeBrandProfile(brandProfile);
   const logoText = resolveWordmark(profile);
   const resolvedCta = buildBrandCta(profile);
   const headingText = ctaHeading || resolvedCta.heading;
   const subtextText = ctaSubtext || resolvedCta.subtext;
+  const { width, height } = getPlatformDimensions(platform);
 
   const imageBuffer = await loadImageBuffer(imageUrl, profile);
 
-  const baseImage = sharp(imageBuffer).resize(SLIDE_WIDTH, SLIDE_HEIGHT, {
+  const baseImage = sharp(imageBuffer).resize(width, height, {
     fit: "cover",
     position: "centre",
   });
